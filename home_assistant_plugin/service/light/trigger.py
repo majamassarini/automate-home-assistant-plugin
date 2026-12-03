@@ -160,11 +160,9 @@ class Temperature(ChangedAttribute):
         new_state = super(Temperature, self).make_new_state_from(
             another_description, old_state
         )
-        new_state.temperature = (
-            another_description.message["event"]["data"]["new_state"][
-                "attributes"
-            ]["color_temp_kelvin"]
-        )
+        new_state.temperature = another_description.message["event"]["data"][
+            "new_state"
+        ]["attributes"]["color_temp_kelvin"]
         return new_state
 
 
