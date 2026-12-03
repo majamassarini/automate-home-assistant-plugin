@@ -201,8 +201,8 @@ class Temperature(Parent):
     >>> msg = cmd.make_msgs_from(off_state, new_temperature_state)
     >>> len(msg) and msg[0].service == 'turn_on'
     True
-    >>> msg[0].message["service_data"]["color_temp"]
-    3
+    >>> msg[0].message["service_data"]["color_temp_kelvin"]
+    3200
     >>> cmd.make_msgs_from(on_state, off_state)
     []
     """
@@ -212,7 +212,7 @@ class Temperature(Parent):
         "domain": "light",
         "service": "turn_on",
         "service_data": {
-            "color_temp": 1,
+            "color_temp_kelvin": 2500,
         },
         "target": {
             "entity_id": "none",
@@ -234,8 +234,8 @@ class Temperature(Parent):
     ):
         result = []
         if new_state.is_on:
-            self.message["service_data"]["color_temp"] = int(
-                10000 / new_state.temperature
+            self.message["service_data"]["color_temp_kelvin"] = int(
+                new_state.temperature
             )
             result = self.execute()
         return result

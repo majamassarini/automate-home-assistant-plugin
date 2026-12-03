@@ -131,7 +131,7 @@ class Temperature(ChangedAttribute):
                 "entity_id": "none",
                 "new_state": {
                     "entity_id": "none",
-                    "attributes": {"color_temp": 1},
+                    "attributes": {"color_temp_kelvin": 2500},
                 },
             },
             "event_type": "state_changed",
@@ -140,9 +140,12 @@ class Temperature(ChangedAttribute):
 
     def check(message: Description):  # type: ignore[misc]
         try:
+            # Home Assistant reports None while the light is in a color mode
             if (
-                "color_temp"
-                in message["event"]["data"]["new_state"]["attributes"]
+                message["event"]["data"]["new_state"]["attributes"].get(
+                    "color_temp_kelvin"
+                )
+                is not None
             ):
                 return True
         except (KeyError, TypeError):
@@ -160,8 +163,7 @@ class Temperature(ChangedAttribute):
         new_state.temperature = (
             another_description.message["event"]["data"]["new_state"][
                 "attributes"
-            ]["color_temp"]
-            * 10000
+            ]["color_temp_kelvin"]
         )
         return new_state
 
