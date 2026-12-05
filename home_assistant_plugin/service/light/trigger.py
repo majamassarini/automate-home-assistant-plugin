@@ -15,7 +15,7 @@ class Factory:
     def get_triggers_from(self, message):
         triggers = list()
 
-        for klass in (On, Off, Brightness, Temperature, HueSaturation):
+        for klass in (On, Off, Brightness, Color):
             if klass.check(message):
                 triggers.append(klass(message))
 
@@ -123,7 +123,54 @@ class Brightness(ChangedAttribute):
         return new_state
 
 
-class Temperature(ChangedAttribute):
+class Color(ChangedAttribute):
+    """
+    A Home Assistant light (like a Philips Hue bulb) is either in a color
+    temperature mode or in a color mode. It reports an hs_color in both, so
+    the color mode decides what the light shows: white at a color
+    temperature (no saturation) or the color of its hue and saturation.
+
+    >>> import home
+    >>> import home_assistant_plugin
+    >>> from home_assistant_plugin.message import Description
+
+    >>> state = home.appliance.light.indoor.hue.state.off.State()
+    >>> state = state.next(home.appliance.light.indoor.dimmerable.event.forced.Event.On)
+    >>> trigger = home_assistant_plugin.service.light.trigger.Color.make("a light")
+
+    >>> def report(attributes):
+    ...     return Color({"type": "event", "event": {"event_type": "state_changed",
+    ...         "data": {"entity_id": "a light", "new_state": {"entity_id": "a light",
+    ...         "state": "on", "attributes": attributes}}}})
+
+    >>> white = report({"color_mode": "color_temp", "color_temp_kelvin": 2700,
+    ...                 "hs_color": (28.0, 64.0)})
+    >>> Color.check(white.message)
+    True
+    >>> new_state = trigger.make_new_state_from(white, state)
+    >>> new_state.temperature, new_state.saturation
+    (2700, 0)
+
+    >>> red = report({"color_mode": "hs", "color_temp_kelvin": None, "hs_color": (0.0, 100.0)})
+    >>> new_state = trigger.make_new_state_from(red, new_state)
+    >>> new_state.hue, new_state.saturation, new_state.temperature
+    (0, 100, 2700)
+
+    >>> Color.check(report({"color_mode": "color_temp", "color_temp_kelvin": None}).message)
+    False
+
+    A change of color temperature or of hue and saturation triggers it
+
+    >>> changed = Description({"type": "event", "event": {"event_type": "state_changed",
+    ...     "data": {"entity_id": "a light",
+    ...       "new_state": {"entity_id": "a light", "state": "on", "attributes":
+    ...         {"color_mode": "color_temp", "color_temp_kelvin": 3000, "hs_color": (27.0, 50.0)}},
+    ...       "old_state": {"entity_id": "a light", "state": "on", "attributes":
+    ...         {"color_mode": "color_temp", "color_temp_kelvin": 2700, "hs_color": (28.0, 64.0)}}}}})
+    >>> trigger.is_triggered(changed)
+    True
+    """
+
     Message: ClassVar[dict[str, Any]] = {
         "type": "event",
         "event": {
@@ -131,7 +178,10 @@ class Temperature(ChangedAttribute):
                 "entity_id": "none",
                 "new_state": {
                     "entity_id": "none",
-                    "attributes": {"color_temp_kelvin": 2500},
+                    "attributes": {
+                        "color_temp_kelvin": 2500,
+                        "hs_color": (1, 1),
+                    },
                 },
             },
             "event_type": "state_changed",
@@ -140,55 +190,12 @@ class Temperature(ChangedAttribute):
 
     def check(message: Description):  # type: ignore[misc]
         try:
-            # Home Assistant reports None while the light is in a color mode
-            if (
-                message["event"]["data"]["new_state"]["attributes"].get(
-                    "color_temp_kelvin"
-                )
-                is not None
-            ):
-                return True
-        except (KeyError, TypeError):
-            pass
-        return False
-
-    def make_new_state_from(
-        self,
-        another_description: Description,
-        old_state: home.appliance.attribute.mixin.Temperature,
-    ) -> home.appliance.State:
-        new_state = super(Temperature, self).make_new_state_from(
-            another_description, old_state
-        )
-        new_state.temperature = another_description.message["event"]["data"][
-            "new_state"
-        ]["attributes"]["color_temp_kelvin"]
-        return new_state
-
-
-class HueSaturation(ChangedAttribute):
-    Message: ClassVar[dict[str, Any]] = {
-        "type": "event",
-        "event": {
-            "data": {
-                "entity_id": "none",
-                "new_state": {
-                    "entity_id": "none",
-                    "attributes": {"hs_color": (1, 1)},
-                },
-            },
-            "event_type": "state_changed",
-        },
-    }
-
-    def check(message: Description):  # type: ignore[misc]
-        try:
-            if (
-                "hs_color"
-                in message["event"]["data"]["new_state"]["attributes"]
-            ):
-                return True
-        except (KeyError, TypeError):
+            attributes = message["event"]["data"]["new_state"]["attributes"]
+            # Home Assistant reports None while the light is off
+            if attributes.get("color_mode") == "color_temp":
+                return attributes.get("color_temp_kelvin") is not None
+            return attributes.get("hs_color") is not None
+        except (KeyError, TypeError, AttributeError):
             pass
         return False
 
@@ -198,15 +205,20 @@ class HueSaturation(ChangedAttribute):
         old_state: Union[
             home.appliance.attribute.mixin.Hue,
             home.appliance.attribute.mixin.Saturation,
+            home.appliance.attribute.mixin.Temperature,
         ],
     ) -> home.appliance.State:
-        new_state = super(HueSaturation, self).make_new_state_from(
+        new_state = super(Color, self).make_new_state_from(
             another_description, old_state
         )
-        new_state.hue = another_description.message["event"]["data"][
-            "new_state"
-        ]["attributes"]["hs_color"][0]
-        new_state.saturation = another_description.message["event"]["data"][
-            "new_state"
-        ]["attributes"]["hs_color"][1]
+        attributes = another_description.message["event"]["data"]["new_state"][
+            "attributes"
+        ]
+        if attributes.get("color_mode") == "color_temp":
+            new_state.temperature = attributes["color_temp_kelvin"]
+            new_state.saturation = 0
+        else:
+            hue, saturation = attributes["hs_color"]
+            new_state.hue = round(hue)
+            new_state.saturation = round(saturation)
         return new_state
