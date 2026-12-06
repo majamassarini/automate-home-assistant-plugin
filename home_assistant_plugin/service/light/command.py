@@ -139,56 +139,6 @@ class Brightness(Parent):
         return result
 
 
-class OffBrightness(Parent):
-    """
-    >>> import home
-    >>> import home_assistant_plugin
-
-    >>> off_state = home.appliance.light.indoor.dimmerable.state.off.State()
-    >>> on_state = off_state.next(home.appliance.light.indoor.dimmerable.event.forced.Event.On)
-    >>> brightness_state = on_state.next(home.appliance.light.event.brightness.Event(51))
-    >>> cmd = home_assistant_plugin.service.light.command.OffBrightness.make("a light")
-    >>> msg = cmd.make_msgs_from(off_state, brightness_state)
-    >>> len(msg) and msg[0].service == 'turn_off'
-    True
-    >>> msg[0].message["service_data"]["brightness"] == 130
-    True
-    """
-
-    Message: ClassVar[dict[str, Any]] = {
-        "type": "call_service",
-        "domain": "light",
-        "service": "turn_off",
-        "service_data": {
-            "brightness": 127,  # int [1,255]
-        },
-        "target": {
-            "entity_id": "none",
-        },
-    }
-
-    def make_msgs_from(
-        self,
-        old_state: Union[
-            home.appliance.attribute.mixin.IsOn,
-            home.appliance.attribute.mixin.IsOff,
-            home.appliance.attribute.mixin.Brightness,
-        ],
-        new_state: Union[
-            home.appliance.attribute.mixin.IsOn,
-            home.appliance.attribute.mixin.IsOff,
-            home.appliance.attribute.mixin.Brightness,
-        ],
-    ):
-        result = []
-        if new_state.is_on:
-            self.message["service_data"]["brightness"] = int(
-                new_state.brightness * (255 / 100)
-            )
-            result = self.execute()
-        return result
-
-
 def _color(state) -> dict[str, Any]:
     """The service data that shows the color of a light state.
 
@@ -238,58 +188,6 @@ class Color(Parent):
         "type": "call_service",
         "domain": "light",
         "service": "turn_on",
-        "service_data": {"color_temp_kelvin": 2500},
-        "target": {
-            "entity_id": "none",
-        },
-    }
-
-    def make_msgs_from(
-        self,
-        old_state: Union[
-            home.appliance.attribute.mixin.IsOn,
-            home.appliance.attribute.mixin.IsOff,
-            home.appliance.attribute.mixin.Hue,
-            home.appliance.attribute.mixin.Saturation,
-            home.appliance.attribute.mixin.Temperature,
-        ],
-        new_state: Union[
-            home.appliance.attribute.mixin.IsOn,
-            home.appliance.attribute.mixin.IsOff,
-            home.appliance.attribute.mixin.Hue,
-            home.appliance.attribute.mixin.Saturation,
-            home.appliance.attribute.mixin.Temperature,
-        ],
-    ):
-        result = []
-        if new_state.is_on:
-            self.message["service_data"] = _color(new_state)
-            result = self.execute()
-        return result
-
-
-class OffColor(Parent):
-    """
-    >>> import home
-    >>> import home_assistant_plugin
-
-    >>> off_state = home.appliance.light.indoor.hue.state.off.State()
-    >>> on_state = off_state.next(home.appliance.light.indoor.dimmerable.event.forced.Event.On)
-    >>> red = on_state.next(home.appliance.light.event.saturation.Event(100))
-    >>> cmd = home_assistant_plugin.service.light.command.OffColor.make("a light")
-    >>> msg = cmd.make_msgs_from(on_state, red)
-    >>> msg[0].service
-    'turn_off'
-    >>> msg[0].message["service_data"]
-    {'hs_color': (360, 100)}
-    >>> cmd.make_msgs_from(on_state, off_state)
-    []
-    """
-
-    Message: ClassVar[dict[str, Any]] = {
-        "type": "call_service",
-        "domain": "light",
-        "service": "turn_off",
         "service_data": {"color_temp_kelvin": 2500},
         "target": {
             "entity_id": "none",
