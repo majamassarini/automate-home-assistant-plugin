@@ -9,6 +9,9 @@ def load_tests(loader, tests, ignore):
         doctest.DocTestSuite(home_assistant_plugin.service.light.command)
     )
     tests.addTests(
+        doctest.DocTestSuite(home_assistant_plugin.service.light.trigger)
+    )
+    tests.addTests(
         doctest.DocTestSuite(
             home_assistant_plugin.service.media_player.command
         )

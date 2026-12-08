@@ -81,6 +81,41 @@ class Off(ChangedState):
 
 
 class Brightness(ChangedAttribute):
+    """
+    >>> import home
+    >>> import home_assistant_plugin
+    >>> from home_assistant_plugin.message import Description
+
+    >>> state = home.appliance.light.indoor.hue.state.off.State()
+    >>> state = state.next(home.appliance.light.indoor.dimmerable.event.forced.Event.On)
+    >>> trigger = home_assistant_plugin.service.light.trigger.Brightness.make("a light")
+
+    >>> def report(state, brightness):
+    ...     return {"entity_id": "a light", "state": state,
+    ...             "attributes": {"brightness": brightness}}
+
+    >>> def change(old, new):
+    ...     return Description({"type": "event", "event": {"event_type": "state_changed",
+    ...         "data": {"entity_id": "a light", "old_state": old, "new_state": new}}})
+
+    >>> dimmed = change(report("on", 249), report("on", 127))
+    >>> trigger.is_triggered(dimmed)
+    True
+    >>> trigger.make_new_state_from(Brightness(dimmed.message), state).brightness
+    49
+
+    Home Assistant reports no brightness while the light is off
+
+    >>> switched_off = change(report("on", 249), report("off", None))
+    >>> Brightness.check(switched_off.message)
+    False
+    >>> trigger.is_triggered(switched_off)
+    False
+    >>> factory = home_assistant_plugin.service.light.trigger.Factory(None)
+    >>> [type(t).__name__ for t in factory.get_triggers_from(switched_off.message)]
+    ['Off']
+    """
+
     Message: ClassVar[dict[str, Any]] = {
         "type": "event",
         "event": {
@@ -97,14 +132,18 @@ class Brightness(ChangedAttribute):
 
     def check(message: Description):  # type: ignore[misc]
         try:
-            if (
-                "brightness"
-                in message["event"]["data"]["new_state"]["attributes"]
-            ):
-                return True
-        except (KeyError, TypeError):
+            attributes = message["event"]["data"]["new_state"]["attributes"]
+            # Home Assistant reports None while the light is off
+            return attributes.get("brightness") is not None
+        except (KeyError, TypeError, AttributeError):
             pass
         return False
+
+    def is_triggered(self, another_description):
+        # A report check refuses has no value to make a new state from
+        return self.__class__.check(another_description.message) and super(
+            Brightness, self
+        ).is_triggered(another_description)
 
     def make_new_state_from(
         self,
@@ -169,6 +208,17 @@ class Color(ChangedAttribute):
     ...         {"color_mode": "color_temp", "color_temp_kelvin": 2700, "hs_color": (28.0, 64.0)}}}}})
     >>> trigger.is_triggered(changed)
     True
+
+    Home Assistant reports no color while the light is off
+
+    >>> switched_off = Description({"type": "event", "event": {"event_type": "state_changed",
+    ...     "data": {"entity_id": "a light",
+    ...       "new_state": {"entity_id": "a light", "state": "off", "attributes":
+    ...         {"color_mode": None, "color_temp_kelvin": None, "hs_color": None}},
+    ...       "old_state": {"entity_id": "a light", "state": "on", "attributes":
+    ...         {"color_mode": "xy", "color_temp_kelvin": None, "hs_color": (100.2, 73.7)}}}}})
+    >>> trigger.is_triggered(switched_off)
+    False
     """
 
     Message: ClassVar[dict[str, Any]] = {
@@ -198,6 +248,12 @@ class Color(ChangedAttribute):
         except (KeyError, TypeError, AttributeError):
             pass
         return False
+
+    def is_triggered(self, another_description):
+        # A report check refuses has no value to make a new state from
+        return self.__class__.check(another_description.message) and super(
+            Color, self
+        ).is_triggered(another_description)
 
     def make_new_state_from(
         self,
