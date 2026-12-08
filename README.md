@@ -38,6 +38,20 @@ Command for notifying a message through *Home Assistant*.
   triggers: []
 ```
 
+Command for setting a *Home Assistant* number helper (`input_number`) to the
+value of a sensor, every time its performer runs.
+
+```yaml
+- !Performer
+  name: "publish power meter"
+  for appliance: "power meter"
+  commands:
+    - !home_assistant_plugin.service.input_number.command.SetValue {entity_id: "input_number.power_meter"}
+  triggers:
+    - !knx_plugin.trigger.dpt_value_power.Always
+      addresses: [0x210F]
+```
+
 ## Documentation
 
 * [automate-home protocol commands/triggers chapter](https://automate-home.readthedocs.io/en/latest/performer.html)

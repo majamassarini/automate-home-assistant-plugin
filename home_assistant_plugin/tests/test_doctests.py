@@ -22,5 +22,10 @@ def load_tests(loader, tests, ignore):
     tests.addTests(
         doctest.DocTestSuite(home_assistant_plugin.service.notify.command)
     )
+    tests.addTests(
+        doctest.DocTestSuite(
+            home_assistant_plugin.service.input_number.command
+        )
+    )
 
     return tests
