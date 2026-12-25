@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2023 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 import home
 from typing import Union, ClassVar, Any
 from home_assistant_plugin.message import LightCommand as Parent
