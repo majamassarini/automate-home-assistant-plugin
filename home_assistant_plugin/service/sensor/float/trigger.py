@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2021 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+
 import home
 from home_assistant_plugin.message import Description, Trigger
 from home_assistant_plugin.service.sensor.trigger import FloatMixin
