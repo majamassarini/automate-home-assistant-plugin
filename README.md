@@ -17,9 +17,11 @@ automate-home's brain loads it when its `configuration.ini` has a
 
 ## Example
 
-A Home Assistant wind sensor feeding an
-[anemometer](https://automate-home.readthedocs.io/en/latest/appliances.html): every reading is recorded, and above
-6 m/s it also becomes the `wind.Event.Strong` event.
+Home Assistant reads a weather station's wind speed; automate-home decides
+what the house does about it. Above 6 m/s the reading becomes the
+`wind.Event.Strong` event of an anemometer, and a schedule passes it to
+every [outdoor curtain](https://automate-home.readthedocs.io/en/latest/appliances.html#curtainoutdoor), which opens
+to protect itself:
 
 ```yaml
 - kind: appliance
@@ -27,14 +29,6 @@ A Home Assistant wind sensor feeding an
   type: sensor.anemometer
   collection: Weather
   events: []
-
-- kind: performer
-  name: "wind speed"
-  for appliance: "anemometer"
-  commands: []
-  triggers:
-    - !home_assistant_plugin.service.sensor.float.trigger.Always
-      entity_id: "sensor.wind_speed"
 
 - kind: performer
   name: "strong wind"
@@ -46,7 +40,17 @@ A Home Assistant wind sensor feeding an
       value: 6.0
       events:
         - !home.event.wind.Event.Strong
+
+- kind: schedule
+  name: "strong wind to the curtains"
+  type: protocol
+  for groups: ["outdoor curtain commands"]
+  notify more events: []
+  when triggered performers: "strong wind"
 ```
+
+The curtains themselves can be on another protocol, KNX for example: they
+only need to be in the `outdoor curtain commands` group.
 
 ## Documentation
 
