@@ -54,7 +54,8 @@ value of a sensor, every time its performer runs.
 
 ## Documentation
 
-* [automate-home protocol commands/triggers chapter](https://automate-home.readthedocs.io/en/latest/performer.html)
+* [Using Home Assistant](https://automate-home.readthedocs.io/en/latest/home_assistant.html): connecting, and wiring Home Assistant's devices and sensors to automate-home's appliances
+* [Performers](https://automate-home.readthedocs.io/en/latest/concepts/wiring.html#performers): how protocol triggers and commands connect devices to appliances
 
 ## Contributing
 
