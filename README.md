@@ -2,60 +2,60 @@
 [![Unit Tests](https://github.com/majamassarini/automate-home-assistant-plugin/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/majamassarini/automate-home-assistant-plugin/actions/workflows/build.yml)
 [![codecov](https://codecov.io/gh/majamassarini/automate-home-assistant-plugin/branch/main/graph/badge.svg)](https://codecov.io/gh/majamassarini/automate-home-assistant-plugin)
 
-The **Home Assistant** plugin for the [automate-home project](https://github.com/majamassarini/automate-home).
+The **Home Assistant** plugin for [automate-home](https://github.com/majamassarini/automate-home):
+through Home Assistant's websocket API, automate-home drives the devices
+Home Assistant reaches, reads its sensors, and sets its helpers.
 
-## Yaml examples of usage
+## Installation
 
-Triggers for a *Home Assistant* **wind sensor**.
+```shell
+pip install automate-home-assistant-plugin
+```
+
+automate-home's brain loads it when its `configuration.ini` has a
+`[home_assistant]` section.
+
+## Example
+
+A Home Assistant wind sensor feeding an
+[anemometer](https://automate-home.readthedocs.io/en/latest/appliances.html): every reading is recorded, and above
+6 m/s it also becomes the `wind.Event.Strong` event.
+
 ```yaml
-- !Performer
-  name: "wind trigger"
-  for appliance: "wind"
+- kind: appliance
+  name: "anemometer"
+  type: sensor.anemometer
+  collection: Weather
+  events: []
+
+- kind: performer
+  name: "wind speed"
+  for appliance: "anemometer"
   commands: []
   triggers:
-    - !home_assistant_plugin.service.sensor.float.trigger.Always {entity_id: "sensor.velocita_del_vento"}
+    - !home_assistant_plugin.service.sensor.float.trigger.Always
+      entity_id: "sensor.wind_speed"
 
-- !Performer
-  name: "strong wind trigger"
-  for appliance: "wind"
+- kind: performer
+  name: "strong wind"
+  for appliance: "anemometer"
   commands: []
   triggers:
     - !home_assistant_plugin.service.sensor.float.trigger.GreaterThan
-      entity_id: "sensor.velocita_del_vento"
+      entity_id: "sensor.wind_speed"
+      value: 6.0
       events:
         - !home.event.wind.Event.Strong
-      value: 3.0
-```
-
-Command for notifying a message through *Home Assistant*.
-
-```yaml
-- !Performer
-  name: "notify microwave can be detached"
-  for appliance: "microwave"
-  commands:
-    - !home_assistant_plugin.service.notify.command.Detachable {message: "the microwave could be detached", title: "", target: [], data: {}}
-  triggers: []
-```
-
-Command for setting a *Home Assistant* number helper (`input_number`) to the
-value of a sensor, every time its performer runs.
-
-```yaml
-- !Performer
-  name: "publish power meter"
-  for appliance: "power meter"
-  commands:
-    - !home_assistant_plugin.service.input_number.command.SetValue {entity_id: "input_number.power_meter"}
-  triggers:
-    - !knx_plugin.trigger.dpt_value_power.Always
-      addresses: [0x210F]
 ```
 
 ## Documentation
 
-* [Using Home Assistant](https://automate-home.readthedocs.io/en/latest/home_assistant.html): connecting, and wiring Home Assistant's devices and sensors to automate-home's appliances
-* [Performers](https://automate-home.readthedocs.io/en/latest/concepts/wiring.html#performers): how protocol triggers and commands connect devices to appliances
+- [Using Home Assistant](https://automate-home.readthedocs.io/en/latest/home_assistant.html): connecting, lights,
+  sensors and helpers, with examples
+- [Performers](https://automate-home.readthedocs.io/en/latest/concepts/wiring.html#performers): how protocol
+  triggers and commands connect devices to appliances
+- [Appliance reference](https://automate-home.readthedocs.io/en/latest/appliances.html): every appliance type, its
+  events and its states
 
 ## Contributing
 
