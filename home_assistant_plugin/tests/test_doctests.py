@@ -31,4 +31,8 @@ def load_tests(loader, tests, ignore):
         )
     )
 
+    tests.addTests(
+        doctest.DocTestSuite(home_assistant_plugin.service.weather.trigger)
+    )
+
     return tests

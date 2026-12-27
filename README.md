@@ -4,7 +4,8 @@
 
 The **Home Assistant** plugin for [automate-home](https://github.com/majamassarini/automate-home):
 through Home Assistant's websocket API, automate-home drives the devices
-Home Assistant reaches, reads its sensors, and sets its helpers.
+Home Assistant reaches, reads its sensors and its weather, and sets its
+helpers.
 
 ## Installation
 
