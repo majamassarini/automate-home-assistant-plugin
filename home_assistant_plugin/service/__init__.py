@@ -7,3 +7,4 @@ from home_assistant_plugin.service import sensor
 from home_assistant_plugin.service import media_player
 from home_assistant_plugin.service import notify
 from home_assistant_plugin.service import input_number
+from home_assistant_plugin.service import weather

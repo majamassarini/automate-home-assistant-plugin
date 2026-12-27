@@ -272,3 +272,52 @@ class Effect(Parent):
         if new_state.is_showing:
             result = self.execute()
         return result
+
+
+class EffectName(Parent):
+    """Play the appliance's effect, by name, every time it runs while the
+    appliance is on, as ``Brightness`` does with the brightness. So a light
+    that lost power gets its effect again the next time its performer runs.
+
+    >>> import home
+    >>> import home_assistant_plugin
+
+    >>> christmas = home.appliance.socket.presence.christmas.effect
+    >>> on_state = christmas.state.on.State()
+    >>> for default in on_state.DEFAULTS:
+    ...     on_state = on_state.next(default)
+    >>> cmd = home_assistant_plugin.service.light.command.EffectName.make("light.twinkly")
+    >>> msg = cmd.make_msgs_from(on_state, on_state)
+    >>> msg[0].service, msg[0].message["service_data"]["effect"]
+    ('turn_on', 'clear')
+    >>> foggy = on_state.next(home.event.fog.Event.On)
+    >>> cmd.make_msgs_from(on_state, foggy)[0].message["service_data"]["effect"]
+    'fog'
+    >>> off_state = on_state.next(home.appliance.socket.event.forced.Event.Off)
+    >>> cmd.make_msgs_from(on_state, off_state)
+    []
+    """
+
+    Message: ClassVar[dict[str, Any]] = {
+        "type": "call_service",
+        "domain": "light",
+        "service": "turn_on",
+        "service_data": {"effect": "none"},
+        "target": {
+            "entity_id": "none",
+        },
+    }
+
+    def make_msgs_from(
+        self,
+        old_state: Union[home.appliance.attribute.mixin.IsOn,],
+        new_state: Union[
+            home.appliance.attribute.mixin.IsOn,
+            home.appliance.attribute.mixin.Effect,
+        ],
+    ):
+        result = []
+        if new_state.is_on:
+            self.message["service_data"]["effect"] = new_state.effect
+            result = self.execute()
+        return result
