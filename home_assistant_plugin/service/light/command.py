@@ -321,3 +321,60 @@ class EffectName(Parent):
             self.message["service_data"]["effect"] = new_state.effect
             result = self.execute()
         return result
+
+
+class EffectNameChanged(EffectName):
+    """Play the appliance's effect, by name, only when the appliance turns
+    on or its effect changes while it is on. Unlike ``EffectName``, a
+    performer running again for an event that changes neither (the same
+    brightness every minute) sends nothing.
+
+    >>> import home
+    >>> import home_assistant_plugin
+
+    >>> christmas = home.appliance.socket.presence.christmas.effect
+    >>> on_state = christmas.state.on.State()
+    >>> for default in on_state.DEFAULTS:
+    ...     on_state = on_state.next(default)
+    >>> off_state = on_state.next(home.appliance.socket.event.forced.Event.Off)
+    >>> cmd = home_assistant_plugin.service.light.command.EffectNameChanged.make(
+    ...     "light.twinkly")
+
+    It plays the effect when the appliance turns on,
+
+    >>> cmd.make_msgs_from(off_state, on_state)[0].message["service_data"]
+    {'effect': 'clear'}
+
+    and when the effect changes while it is on,
+
+    >>> foggy = on_state.next(home.event.fog.Event.On)
+    >>> cmd.make_msgs_from(on_state, foggy)[0].message["service_data"]
+    {'effect': 'fog'}
+
+    but not again for the same effect, nor when it turns off.
+
+    >>> cmd.make_msgs_from(on_state, on_state)
+    []
+    >>> cmd.make_msgs_from(on_state, off_state)
+    []
+    """
+
+    def make_msgs_from(
+        self,
+        old_state: Union[
+            home.appliance.attribute.mixin.IsOn,
+            home.appliance.attribute.mixin.Effect,
+        ],
+        new_state: Union[
+            home.appliance.attribute.mixin.IsOn,
+            home.appliance.attribute.mixin.Effect,
+        ],
+    ):
+        result = []
+        if new_state.is_on and (
+            not old_state.is_on or old_state.effect != new_state.effect
+        ):
+            result = super(EffectNameChanged, self).make_msgs_from(
+                old_state, new_state
+            )
+        return result
