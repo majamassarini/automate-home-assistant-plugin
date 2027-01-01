@@ -389,6 +389,46 @@ class Effect(Parent):
         return result
 
 
+class EffectChanged(Effect):
+    """Send the effect only when the appliance starts showing. Unlike
+    ``Effect``, a performer running again while the appliance keeps
+    showing sends nothing.
+
+    >>> import home
+    >>> import home_assistant_plugin
+
+    >>> off_state = home.appliance.light.indoor.hue.state.off.State()
+    >>> show_state = off_state.next(home.appliance.light.indoor.dimmerable.event.forced.Event.Show)
+    >>> cmd = home_assistant_plugin.service.light.command.EffectChanged.make(
+    ...     "a light", effect="sparkle")
+
+    It sends the effect when the appliance starts showing,
+
+    >>> cmd.make_msgs_from(off_state, show_state)[0].message["service_data"]
+    {'effect': 'sparkle'}
+
+    but not again while it keeps showing, nor when it stops.
+
+    >>> brighter = show_state.next(home.appliance.light.event.brightness.Event(80))
+    >>> cmd.make_msgs_from(show_state, brighter)
+    []
+    >>> cmd.make_msgs_from(show_state, off_state)
+    []
+    """
+
+    def make_msgs_from(
+        self,
+        old_state: Union[home.appliance.attribute.mixin.IsShowing,],
+        new_state: Union[home.appliance.attribute.mixin.IsShowing,],
+    ):
+        result = []
+        if not old_state.is_showing:
+            result = super(EffectChanged, self).make_msgs_from(
+                old_state, new_state
+            )
+        return result
+
+
 class EffectName(Parent):
     """Play the appliance's effect, by name, every time it runs while the
     appliance is on, as ``Brightness`` does with the brightness. So a light
