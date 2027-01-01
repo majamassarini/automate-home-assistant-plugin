@@ -142,6 +142,60 @@ class Brightness(Parent):
         return result
 
 
+class BrightnessChanged(Brightness):
+    """Set the brightness only when the light turns on or its brightness
+    changes while it is on. Unlike ``Brightness``, a performer running again
+    for an event that changes neither sends nothing.
+
+    >>> import home
+    >>> import home_assistant_plugin
+    >>> light = home.appliance.light.indoor.dimmerable
+    >>> off_state = light.state.off.State()
+    >>> on_state = off_state.next(light.event.forced.Event.On)
+    >>> on_state = on_state.next(home.appliance.light.event.brightness.Event(51))
+    >>> cmd = home_assistant_plugin.service.light.command.BrightnessChanged.make(
+    ...     "a light")
+
+    It sets the brightness when the light turns on,
+
+    >>> cmd.make_msgs_from(off_state, on_state)[0].message["service_data"]
+    {'brightness': 130}
+
+    and when the brightness changes while it is on,
+
+    >>> dimmer = on_state.next(home.appliance.light.event.brightness.Event(20))
+    >>> cmd.make_msgs_from(on_state, dimmer)[0].message["service_data"]
+    {'brightness': 51}
+
+    but not again for the same brightness, nor when it turns off.
+
+    >>> cmd.make_msgs_from(on_state, on_state)
+    []
+    >>> cmd.make_msgs_from(on_state, off_state)
+    []
+    """
+
+    def make_msgs_from(
+        self,
+        old_state: Union[
+            home.appliance.attribute.mixin.IsOn,
+            home.appliance.attribute.mixin.Brightness,
+        ],
+        new_state: Union[
+            home.appliance.attribute.mixin.IsOn,
+            home.appliance.attribute.mixin.Brightness,
+        ],
+    ):
+        result = []
+        if new_state.is_on and (
+            not old_state.is_on or old_state.brightness != new_state.brightness
+        ):
+            result = super(BrightnessChanged, self).make_msgs_from(
+                old_state, new_state
+            )
+        return result
+
+
 def _color(state) -> dict[str, Any]:
     """The service data that shows the color of a light state.
 
@@ -218,6 +272,67 @@ class Color(Parent):
         if new_state.is_on:
             self.message["service_data"] = _color(new_state)
             result = self.execute()
+        return result
+
+
+class ColorChanged(Color):
+    """Set the color only when the light turns on or the color it shows
+    changes while it is on: the color temperature of a white, the hue and
+    saturation of a color. Unlike ``Color``, a performer running again for
+    an event that changes neither sends nothing.
+
+    >>> import home
+    >>> import home_assistant_plugin
+    >>> off_state = home.appliance.light.indoor.hue.state.off.State()
+    >>> on_state = off_state.next(home.appliance.light.indoor.dimmerable.event.forced.Event.On)
+    >>> white = on_state.next(home.appliance.light.event.temperature.Event(3200))
+    >>> cmd = home_assistant_plugin.service.light.command.ColorChanged.make("a light")
+
+    It sets the color when the light turns on,
+
+    >>> cmd.make_msgs_from(off_state, white)[0].message["service_data"]
+    {'color_temp_kelvin': 3200}
+
+    and when the color it shows changes while it is on,
+
+    >>> red = white.next(home.appliance.light.event.hue.Event(0))
+    >>> red = red.next(home.appliance.light.event.saturation.Event(100))
+    >>> cmd.make_msgs_from(white, red)[0].message["service_data"]
+    {'hs_color': (0, 100)}
+
+    but not for a value the light doesn't show (a white ignores the hue),
+    nor again for the same color, nor when it turns off.
+
+    >>> cmd.make_msgs_from(white, white.next(home.appliance.light.event.hue.Event(120)))
+    []
+    >>> cmd.make_msgs_from(red, red)
+    []
+    >>> cmd.make_msgs_from(red, off_state)
+    []
+    """
+
+    def make_msgs_from(
+        self,
+        old_state: Union[
+            home.appliance.attribute.mixin.IsOn,
+            home.appliance.attribute.mixin.Hue,
+            home.appliance.attribute.mixin.Saturation,
+            home.appliance.attribute.mixin.Temperature,
+        ],
+        new_state: Union[
+            home.appliance.attribute.mixin.IsOn,
+            home.appliance.attribute.mixin.Hue,
+            home.appliance.attribute.mixin.Saturation,
+            home.appliance.attribute.mixin.Temperature,
+        ],
+    ):
+        result = []
+        if new_state.is_on and (
+            not old_state.is_on or _color(old_state) != _color(new_state)
+        ):
+            result = super(ColorChanged, self).make_msgs_from(
+                old_state, new_state
+            )
         return result
 
 
