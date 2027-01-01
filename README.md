@@ -33,6 +33,7 @@ to protect itself:
 
 - kind: performer
   name: "strong wind"
+  role: input
   for appliance: "anemometer"
   commands: []
   triggers:
@@ -53,8 +54,26 @@ to protect itself:
 The curtains themselves can be on another protocol, KNX for example: they
 only need to be in the `outdoor curtain commands` group.
 
+## Commands and roles
+
+An appliance's **main** performer runs on every change of the appliance,
+so it takes commands that send only what changed. A command that sends
+every time it runs belongs to an **action** performer, run by its own
+trigger or schedule ([Designing performers](https://automate-home.readthedocs.io/en/latest/concepts/designing_performers.html)).
+
+| Send only when the appliance changes (main) | Send every time they run (action) |
+|---|---|
+| `light.command.TurnOn`, `TurnOff` | `light.command.Brightness`, `Color`, `EffectName` (while on) |
+| `light.command.BrightnessChanged`, `ColorChanged`, `EffectNameChanged` | `light.command.Effect` (while showing) |
+| `light.command.EffectChanged` (when it starts showing) | `media_player.command.VolumeSet`, `ShuffleSet`, `SelectSource` |
+| `media_player.command.Play`, `Pause` | `input_number.command.SetValue` |
+
+`homectl validate` warns about a command of the second column in a main
+performer (`always-send`).
+
 ## Documentation
 
+- [Designing performers](https://automate-home.readthedocs.io/en/latest/concepts/designing_performers.html): which performer a command goes in
 - [Using Home Assistant](https://automate-home.readthedocs.io/en/latest/home_assistant.html): connecting, lights,
   sensors and helpers, with examples
 - [Performers](https://automate-home.readthedocs.io/en/latest/concepts/wiring.html#performers): how protocol
